@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
-import { useState } from 'react';
 import { Summary } from "./Summary";
 import type { Transaction } from "./Summary";
 import type { SubmitEvent } from "react";
+import { useEffect, useState } from "react";
 
 
 function App() {
@@ -11,11 +11,11 @@ function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
 
-  function handleAdd(event: SubmitEvent<HTMLFormElement>) {
+  async function handleAdd(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const form = event.currentTarget;
     const formData = new FormData(event.currentTarget);
-
     const name = String(formData.get("name"));
     const amount = Number(formData.get("ListMoney"));
     const type = formData.get("type");
@@ -38,8 +38,38 @@ function App() {
     };
 
     setTransactions((previous) => [...previous, newTransaction]);
+    form.reset();
+
+    const res = await fetch("/transactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newTransaction)
+    })
+  
+    const data = await res.json();
+    setTransactions(data);
+
+
   }
 
+
+  function handleDelete(id: string) {
+    setTransactions((previous) =>
+      previous.filter((transaction) => transaction.id !== id)
+    );
+  }
+
+
+  useEffect(() => {
+    fetch("/transactions", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      }
+    })
+      .then((res) => res.json())
+      .then((data) => setTransactions(data));
+  }, []);
 
   return (
     <div id="app">
@@ -81,13 +111,17 @@ function App() {
         <section>
           <h2>รายการทั้งหมด</h2>
 
+          {transactions.length === 0 && <p>ยังไม่มีรายการ</p>}
+
           {
             transactions.map((transaction) => (
               <div key={transaction.id} className="transaction-item">
                 <p>ชื่อรายการ: {transaction.name}</p>
                 <p>จำนวนเงิน: {transaction.amount} บาท</p>
-                <p>ประเภท: {transaction.type}</p>
+                <p>ประเภท: {transaction.type === "income" ? "รายรับ" : "รายจ่าย"}</p>
                 <p>วันที่: {transaction.date}</p>
+
+                <button onClick={() => handleDelete(transaction.id)}>ลบรายการ</button>
               </div>
             ))
           }
@@ -98,8 +132,8 @@ function App() {
 }
 export { App };
 
-const rootElement = document.getElementById("root");
 
+const rootElement = document.getElementById("root");
 if (rootElement) {
   createRoot(rootElement).render(<App />);
 }
