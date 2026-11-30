@@ -9,7 +9,7 @@ loadEnvFile("backend/.env");
 
 app.get("/transactions", async (req, res) => {
     try {
-        const [rows] = await db.execute("SELECT * FROM trasactions");
+        const [rows] = await db.execute("SELECT * FROM transactions");
         res.json(rows);
     }
     catch (error) {

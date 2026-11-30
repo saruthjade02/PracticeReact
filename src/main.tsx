@@ -37,19 +37,19 @@ function App() {
       date: date
     };
 
-    setTransactions((previous) => [...previous, newTransaction]);
-    form.reset();
-
     const res = await fetch("/transactions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newTransaction)
     })
-  
-    const data = await res.json();
-    setTransactions(data);
 
-
+    if (!res.ok) {
+      console.error("บันทึกไม่สำเร็จ");
+      return;
+    }
+    
+    setTransactions((previous) => [...previous, newTransaction]);
+    form.reset();
   }
 
 
